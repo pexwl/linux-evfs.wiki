@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Testing Infrastructure
-- [ ] (low priority) migrate c binaries and bash scripts to Cython + pytest: it's hard to modularize and reuse existing bash scripts, and string manipulation in bash is not obvious.
+- [ ] (low priority) migrate c binaries and bash scripts to Cython + pytest: existing bash scripts are difficult to modularize and reuse, and string manipulation in Bash can be cumbersome and unintuitive.
 
 ## Interface Design
 - [ ] EVFS Temporary inode and block tracking: helpers
@@ -79,6 +79,7 @@
 
 - [ ] Generic EVFS functions
   - [x] inode read `evfs_inode_read`: stat an inode with `i_version` (bash script test passed)
+  - [x] inode get `i_version` `evfs_iver`: read the inode `i_version` (bash script test passed: `ctime/mtime` updated $\implies$ `i_version` changed (the converse is not true))
 
 ## Benchmarking
 - [ ] TBD
