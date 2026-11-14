@@ -59,7 +59,7 @@
 
 - [ ] F2FS EVFS implementation
   - [ ] extent alloc `f2fs_evfs_extent_alloc`
-    - [ ] block allocation `f2fs_evfs_block_alloc` (pending, required pinned inode to prevent physical address drifting)
+    - [ ] block allocation `f2fs_evfs_block_alloc` (pending, required pinned inode to prevent physical address from drifting)
     - [x] find a contiguous space to allocate the extent of the required length
     - [ ] patch the gc so it recognized the global inode and never tries to unpinned it during foreground GC
   - [ ] extent free `f2fs_evfs_extent_free`
