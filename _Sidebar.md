@@ -2,9 +2,10 @@
 * [[Home]]
 * [[Installation]]
 
-### Design Overview
-* [[Interface Design]]
+### Design
+* [[Temporary Block and Inode Tracking]]
+* [[eVFS Interface]]
 
-### Progress
-* [[Roadmap]]
+### Project
+* [[Component Specific Status]]
 
