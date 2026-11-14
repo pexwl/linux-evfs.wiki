@@ -4,11 +4,11 @@
 
 ### Rationale
 
-During EVFS *inode* allocation, the inode is grabbed by the kernel itself with `i_ncount == 1`. The new inode that is not linked to any directory entry, hence its `i_nlink == 0`.To avoid a link count consistency issue and to maintain the idea that EVFS inode should be temporary, it mimics a temporary inode by adding the inode to the orphan list and making it linkable.
+During EVFS *inode* allocation, the inode is grabbed by the kernel itself with `i_ncount == 1`. The new inode is not linked to any directory entry, hence its `i_nlink == 0`. To avoid a link count consistency issue and to maintain the idea that EVFS inode should be temporary, it mimics a temporary inode by adding the inode to the orphan list and making it linkable.
 
 When the device is unmounted, VFS expects the orphan inode list to be empty. To comply with it, EVFS needs its own tracking of those inodes it allocates if they're never freed before unmounting. This allows EVFS to free them and ensure the orphan list is empty before VFS finalize the device.
 
-EVFS *block* allocation also needs similar mechanism to avoid a leaked block consistency issue. But VFS does not offer an 'orphaned block' mechanism. To resolve this, EVFS creates an orphaned inode during mount to allow it linking any block EVFS creates before swapping these blocks with an existing inode. For convienience, this inode will be termed as an **global inode**. The global inode is the single source of truth that maps EVFS allocated blocks. There is no second structure to keep consistent with the file system, and the state is journaled and recovered by the file system like any other inode.
+EVFS *block* allocation also needs similar mechanism to avoid a leaked block consistency issue. But VFS does not offer an 'orphaned block' mechanism. To resolve this, EVFS creates an orphaned inode during mount to allow it to link to any block EVFS creates. In the later part of this document, we will refer to it as the **global inode**. The global inode is the single source of truth that maps EVFS allocated blocks. There is no second structure to keep consistent with the file system, and the state is journaled and recovered by the file system like any other inode.
 
 ### Implementation
 
@@ -73,7 +73,7 @@ Because the table is hidden behind the interface above, the change is confined t
 #### Temporary Block Tracking
 
 source code:
-- `fs/evfs/tblk.c`: helper functions that initialize, finalize temporary inodes. The actual track and untrack functions are implemented in file-system specific EVFS files because each file-system link blocks to an inode differently. 
+- `fs/evfs/tblk.c`: helper functions that initialize, finalize the global inode. The actual track and untrack functions are implemented in file-system specific EVFS files because each file-system link blocks to an inode differently. 
 - `include/linux/evfs.c`: structure definition for the temporary block tracking structure. 
 
 ##### Data structure
@@ -108,7 +108,7 @@ The descriptor is only an argument; it is not stored after the call returns. If 
 | Function | Behaviour |
 | -------- | --------- | 
 | `int [FS]_evfs_ext_track(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext)` | Maps specified range into the global inode, and writes the chosen logical start to `ext->lblk`. Returns 0. If any physical address within the range is already tracked, blocks will not be mapped, returns `-EEXISTS` and leaves the descriptor unmodified. |
-| `int [FS]_evfs_ext_list(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext, unsigned long len)` | list all the extents that are mapped to the global inode. Writes at most `len` entries into the `ext` array which will be copied to user-space. If user-space didn't allocate enough memory to store sufficient entries, returns `-EFAULT`. |
+| `int [FS]_evfs_ext_list(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext, unsigned long len)` | list all the extents that are mapped to the global inode. Writes at most `len` entries into the `ext` array which will be copied to user-space. If user-space didn't allocate enough memory to store sufficient entries, returns `-EFAULT`. This function is for debugging only. |
 | `int [FS]_evfs_ext_untrack(struct evfs_tblk_tracker * tracker, struct evfs_ext * ext)` | If the whole range is mapped in the global inode, unmaps it, frees the blocks, and returns 0. If the range is not mapped, or extends past what is mapped, returns `-ENOENT` and changes nothing. |
 | `void evfs_tblk_tracker_init(struct evfs_tblk_tracker * tracker)` | Allocate the global inode and holds it to the tracker on mount. If fails, the tracker inode will be a NULL pointer, Subsequent EVFS block operations will not be allowed. |
 | `void evfs_tblk_tracker_final(struct evfs_tblk_tracker * tracker)` | Release the global inode. |
