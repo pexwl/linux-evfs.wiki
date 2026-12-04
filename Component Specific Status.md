@@ -1,6 +1,5 @@
 ## Testing Infrastructure
-- [ ] (low priority) migrate c binaries and bash scripts to Cython + pytest (WIP)
-- [ ] (low priority) add Github CI/CD for automated testing
+- [ ] (low priority) migrate c binaries and bash scripts to cffi + pytest (WIP)
 
 ## Temporary inode and block tracking: helpers
 - [ ] inode tracking
@@ -36,7 +35,7 @@
 
 ## EXT4 eVFS implementation
 - [ ] extent alloc `ext4_evfs_extent_alloc`
-  - [x] block allocation `ext4_evfs_block_alloc` (bash script test passed)
+  - [ ] block allocation `ext4_evfs_block_alloc` <text color="red">need to reject bigalloc mode</text> (bash script test passed)
   - [x] find a contiguous space to allocate the extent of the required length
 - [ ] extent free `ext4_evfs_extent_free`
   - [x] block free `ext4_evfs_block_free` (bash script test passed)

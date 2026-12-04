@@ -1,16 +1,30 @@
 ## Prerequisites
-### Debian-based (Debian, Ubuntu)
+### Building the Kernel
+#### Debian-based (Debian, Ubuntu)
 
 ```sh
-sudo apt-get install libncurses5-dev gcc make git exuberant-ctags bc libssl-dev rsync
+apt install libncurses5-dev gcc make git exuberant-ctags bc libssl-dev rsync
 ```
 
-### RedHat-based (RedHat, Fedora, CentOS)
+#### RedHat-based (Fedora, CentOS)
 ```
-sudo yum install gcc make git ctags ncurses-devel openssl-devel rsync
+dnf install gcc make git ctags ncurses-devel openssl-devel rsync
 ```
 
-## Building the Kernel Once
+### Building and Running Test Scripts
+
+#### Debian-based
+
+```sh
+apt install python3 python3-dev python3-venv python3-pip e2fsprogs f2fs-tools 
+```
+
+#### RedHat-based
+```sh
+dnf install python3 python3-devel python3-pip e2fsprogs f2fs-tools
+```
+
+## Building the Kernel
 1. Download the linux source archive linux-6.8.0 from [kernel.org](kernel.org). Put the source code archive in ~/dev. (You can put it anywhere you like, but we would use this path for this tutorial)
 
    ```sh
@@ -24,22 +38,36 @@ sudo yum install gcc make git ctags ncurses-devel openssl-devel rsync
    tar -xvf linux-6.8.tar.gz
    ```
 
-3. Make the default configuration once
+3. Download eVFS
+
+   ```sh
+   cd ~/dev
+   git clone https://github.com/pexwl/linux-evfs.git
+   ```
+
+4. Copy them into kernel
+
+   ```sh
+   LINUX_SRC=../linux-6.8
+   rsync -av --exclude={'.*.swp','.*.swo'} linux-6.8/* $LINUX_SRC/.
+   ```
+
+5. Make the default configuration once
 
    ```sh
    cd linux-6.8
    make defconfig
    ```
 
-4. Change your configuration
+6. Change your configuration
 
    ```sh
    make nconfig
    ```
 
-   enable building F2FS, EXT4.
+   Enable building F2FS, EXT4; Find eVFS under the file system menu and enable it
 
-5. Build the kernel
+7. Build the kernel
 
    ```sh
    make
@@ -51,76 +79,62 @@ sudo yum install gcc make git ctags ncurses-devel openssl-devel rsync
    make -jX
    ```
 
-6. Install the kernel
+8. Install the kernel
 
    > You may need to add `sudo` before the install command if you do not have permission to install the kernel.
 
    ```sh
+   make headers_install INSTALL_HDR_PATH=/usr
    make install
    ```
    
-   Before going in to the next steps, please reboot and check the latest kernel build and installation is successful.
+   Before building and running test cases, please reboot and check the latest kernel build and installation is successful.
 
-## Installing eVFS into the kernel
-1. Clone the source code
 
-   ```sh
-   cd ~/dev
-   git clone https://github.com/pexwl/linux-evfs.git
-   ```
-
-2. Copy the eVFS source code to linux kernel
+## Building and Running Test Cases
+1. Create and activate a python virtual environment
 
    ```sh
-   LINUX_SRC=../linux-6.8
-   rsync -av --exclude={'.*.swp','.*.swo'} linux-6.8/* $LINUX_SRC/.
+   cd ~/dev/evfs/test
+   python3 -m venv .venv
+   source .venv/bin/activate
    ```
 
-3. Re-run the kernel configuration to also build eVFS
+2. Install test dependencies
 
    ```sh
-   cd $LINUX_SRC
-   make nconfig
+   python3 -m pip install -r requirements.txt
    ```
 
-   find eVFS under the file system menu and enable it
-
-4. Build
+3. Build the test cases
 
    ```sh
-   x=$(expr $(nproc) - 1)
-   if [ "$x" -le 1 ]; then
-       x=1
-   fi
-   echo "using $x cores"
-   make -j$x
+   python3 -m pip install -e .
    ```
 
-5. Install the kernel
+4. Run a test case. In this example we test a block allocation in ext4
 
    ```sh
-   sudo make headers_install INSTALL_HDR_PATH=/usr
-   sudo make install
+   python3 unit/ext4/balloc.py
    ```
 
-4. Reboot
+   Alternatively, you can use pytest
 
    ```sh
-   sudo reboot
+   pytest unit/ext4/balloc.py -v -s
    ```
 
-5. Run the bash testing script (as an example we run `ialloc.sh` which allocates an inode)
 
-   ```sh
-   cd ~/dev/evfs/
-   test/ialloc.sh
-   ```
+## Some useful resources
 
-## Enabling Kernel Debugging
-Below are some useful resources you can refer to.
-- [**Turning on Kernel Flags**](https://www.kernel.org/doc/html/v6.8/dev-tools/kgdb.html)
-- [**Debugging with QEMU**](https://www.redhat.com/zh-tw/blog/debugging-kernel-qemulibvirt)
-
-## References
+### Building the kernel
 - [KernelBuild - Linux Kernel Newbies](https://kernelnewbies.org/KernelBuild)
+
+### Debugging the kernel
+- [Turning on Kernel Flags](https://www.kernel.org/doc/html/v6.8/dev-tools/kgdb.html)
+- [Debugging with QEMU](https://www.redhat.com/zh-tw/blog/debugging-kernel-qemulibvirt)
+
+### Writing test cases
+- [Using CFFI](https://cffi.readthedocs.io/en/stable/using.html)
+- [PyTest](https://docs.pytest.org/en/stable/)
 
